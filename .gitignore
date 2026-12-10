@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+pkg/
+*.tgz
+
+# Yarn (dependencies are installed with nodeLinker: node-modules)
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+
+# Local secrets, logs and Companion exports
+.env
+.env.*
+*.log
+*.companionconfig
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,130 @@
+name: Release
+
+# Publishes the installable Companion module (.tgz) as a numbered GitHub Release,
+# marked Latest, whenever main has a version that has not been released yet.
+# To publish: raise "version" in package.json and add a matching section to
+# CHANGELOG.md in the same change.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check the version is new and higher than the last release
+        id: check
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::package.json version '$version' must be a plain number like 1.4.2."
+            exit 1
+          fi
+
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "::notice::Version $version is already released. Nothing new to publish; raise the version in package.json to publish a new module."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          previous=$(gh release list --limit 100 --json tagName --jq '.[].tagName' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n 1 || true)
+          if [ -n "$previous" ] && [ "$(printf '%s\n%s\n' "$previous" "$version" | sort -V | tail -n 1)" != "$version" ]; then
+            echo "::error::Version $version is not higher than the latest release $previous. Raise the version in package.json above $previous."
+            exit 1
+          fi
+
+          awk -v v="$version" '/^## / { p = ($2 == v); next } p' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section. Add a short summary of what changed."
+            exit 1
+          fi
+
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=${previous:-none}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v6
+        if: steps.check.outputs.publish == 'true'
+        with:
+          node-version: '22.x'
+          # Automatic caching runs `yarn cache dir` with the runner's global Yarn 1
+          # before Corepack is enabled, which rejects the pinned Yarn 4.
+          package-manager-cache: false
+
+      - name: Build and test
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn test
+          yarn package
+
+      - name: Verify the package Companion will import
+        if: steps.check.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          file="micassign-consolesync-${VERSION}.tgz"
+          test -f "$file" || { echo "::error::$file was not built."; exit 1; }
+          tar -xzf "$file" -C "$RUNNER_TEMP"
+          node -e '
+            const m = require(process.argv[1]);
+            const fs = require("fs");
+            const path = require("path");
+            const problems = [];
+            if (m.version !== process.argv[2]) problems.push(`manifest version ${m.version} != ${process.argv[2]}`);
+            if (m.isPrerelease) problems.push("package is marked as a prerelease");
+            const entry = path.join(path.dirname(process.argv[1]), m.runtime.entrypoint);
+            if (!fs.existsSync(entry)) problems.push(`entrypoint ${m.runtime.entrypoint} is missing`);
+            if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+            console.log(`Package OK: ${m.id} ${m.version}, API ${m.runtime.apiVersion}`);
+          ' "$RUNNER_TEMP/micassign/companion/manifest.json" "$VERSION"
+
+      - name: Publish release
+        if: steps.check.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          PREVIOUS: ${{ steps.check.outputs.previous }}
+        run: |
+          {
+            echo "**Download:** \`micassign-consolesync-${VERSION}.tgz\` below. In Companion, open **Modules**, choose **Import module package**, and select the file."
+            echo
+            echo "## What's new"
+            cat notes.md
+          } > release-notes.md
+          gh release create "v${VERSION}" "micassign-consolesync-${VERSION}.tgz" \
+            --target "$GITHUB_SHA" \
+            --title "MicAssign ${VERSION}" \
+            --notes-file release-notes.md \
+            --latest
+          echo "::notice::Version ${VERSION} is ready, up from ${PREVIOUS}."
+
+      # One-time cleanup of the earlier rolling test-build pre-release, which used
+      # test-style version numbers. Safe to keep: it does nothing once removed.
+      - name: Remove old test-build pre-release
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          if gh release view test-build >/dev/null 2>&1; then
+            gh release delete test-build --cleanup-tag --yes
+          fi

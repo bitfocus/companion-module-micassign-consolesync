@@ -1,0 +1,21 @@
+# Changelog
+
+Each section becomes the notes for that version's GitHub Release. Write it in
+plain language: what changed for the person running Companion.
+
+## 0.1.4
+
+- The module's ID is now `micassign-consolesync`, matching its official Bitfocus name, so it can be listed in Companion's module store.
+- Existing MicAssign connections carry over automatically; no setup changes are needed.
+- The download file is now named `micassign-consolesync-<version>.tgz`.
+
+## 0.1.3
+
+- First numbered release of the MicAssign module.
+- Changing the connection settings while names are being fetched no longer
+  lets old results overwrite the new ones.
+- A long outage now shows one log message instead of one every refresh, plus a
+  message when the connection recovers.
+- Clearer error messages for timeouts and network problems (for example, when
+  the server name cannot be found).
+- Maintainer details and credit to micassign.com added to the help page.

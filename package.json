@@ -1,0 +1,41 @@
+{
+	"name": "companion-module-micassign-consolesync",
+	"version": "0.1.4",
+	"description": "Bitfocus Companion module for MicAssign Console Sync",
+	"author": "Mike Moore <mike@emmauschurch.com>",
+	"main": "dist/main.js",
+	"type": "module",
+	"scripts": {
+		"build": "rimraf dist && tsc -p tsconfig.build.json",
+		"format": "prettier -w .",
+		"lint": "eslint .",
+		"package": "yarn build && companion-module-build",
+		"smoke": "node -e \"import('./dist/main.js')\"",
+		"test": "yarn build && node --test test/*.test.mjs",
+		"format:check": "prettier --check ."
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/bitfocus/companion-module-micassign-consolesync.git"
+	},
+	"engines": {
+		"node": "^22.20",
+		"yarn": "^4"
+	},
+	"dependencies": {
+		"@companion-module/base": "2.1.3"
+	},
+	"devDependencies": {
+		"@companion-module/tools": "^3.1.1",
+		"@eslint/js": "^10.0.1",
+		"@types/node": "^22.20.5",
+		"eslint": "^10.12.0",
+		"prettier": "^3.9.9",
+		"rimraf": "^6.1.3",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.71.0"
+	},
+	"prettier": "@companion-module/tools/.prettierrc.json",
+	"packageManager": "yarn@4.17.0"
+}
