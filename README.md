@@ -15,9 +15,9 @@ The module only sends authenticated HTTP GET requests. It cannot edit MicAssign 
 
 ## Install
 
-1. Open this repository's **Releases** page. The newest version is marked **Latest** (for example **MicAssign 0.1.3**).
-2. Under **Assets**, download `micassign-consolesync-<version>.tgz`. Ignore the "Source code" downloads; they are not the module.
-3. In Companion, open **Modules**, choose **Import module package**, and select the downloaded file.
+In Companion, add a connection and search for **MicAssign**. Companion downloads the module from its module list; no file import is needed.
+
+Optional test builds: this repository's **Releases** page also has `micassign-consolesync-<version>.tgz` files. To try one before it reaches the module list, download it under **Assets** and use **Modules > Import module package** in Companion. These are for testing only; use the module list for normal installs.
 
 ## Set up
 

@@ -3,6 +3,10 @@
 Each section becomes the notes for that version's GitHub Release. Write it in
 plain language: what changed for the person running Companion.
 
+## 0.1.5
+
+- No changes to how the module works. Project files now follow Bitfocus's module template, and the README points to Companion's module list as the normal way to install.
+
 ## 0.1.4
 
 - The module's ID is now `micassign-consolesync`, matching its official Bitfocus name, so it can be listed in Companion's module store.

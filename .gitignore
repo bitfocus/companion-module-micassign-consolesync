@@ -1,13 +1,12 @@
-# Dependencies and build output
+# From companion-module-template-ts
 node_modules/
-dist/
-pkg/
-*.tgz
-
-# Yarn (dependencies are installed with nodeLinker: node-modules)
-.yarn/*
-!.yarn/patches
-!.yarn/releases
+package-lock.json
+/pkg
+/*.tgz
+/dist
+DEBUG-*
+/.yarn
+/.vscode
 
 # Local secrets, logs and Companion exports
 .env
