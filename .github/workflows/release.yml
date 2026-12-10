@@ -99,7 +99,7 @@ jobs:
             if (!fs.existsSync(entry)) problems.push(`entrypoint ${m.runtime.entrypoint} is missing`);
             if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
             console.log(`Package OK: ${m.id} ${m.version}, API ${m.runtime.apiVersion}`);
-          ' "$RUNNER_TEMP/micassign/companion/manifest.json" "$VERSION"
+          ' "$RUNNER_TEMP/micassign-consolesync/companion/manifest.json" "$VERSION"
 
       - name: Publish release
         if: steps.check.outputs.publish == 'true'
