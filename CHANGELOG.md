@@ -3,6 +3,10 @@
 Each section becomes the notes for that version's GitHub Release. Write it in
 plain language: what changed for the person running Companion.
 
+## 0.1.6
+
+- No changes to how the module works. The maintainer contact now points to GitHub instead of a personal email address.
+
 ## 0.1.5
 
 - No changes to how the module works. Project files now follow Bitfocus's module template, and the README points to Companion's module list as the normal way to install.

@@ -93,7 +93,7 @@ Project layout:
 
 ## Credits
 
-- Module author and maintainer: Mike Moore (<mike@emmauschurch.com>).
+- Module author and maintainer: Mike Moore ([@mikecreates86](https://github.com/mikecreates86)).
 - [MicAssign](https://micassign.com) and its Console Sync API are provided by
   micassign.com. This module is a community integration that reads that API; MicAssign
   is a trademark of its owner.

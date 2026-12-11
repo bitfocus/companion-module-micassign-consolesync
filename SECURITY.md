@@ -1,8 +1,7 @@
 # Security
 
 Please do not open a public issue for a security problem. Report it privately
-using GitHub's **Security > Report a vulnerability** form on this repository,
-or email the maintainer, Mike Moore, at mike@emmauschurch.com.
+using GitHub's **Security > Report a vulnerability** form on this repository.
 
 ## Handling credentials
 
