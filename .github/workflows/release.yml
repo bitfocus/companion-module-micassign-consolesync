@@ -64,7 +64,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "previous=${previous:-none}" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         if: steps.check.outputs.publish == 'true'
         with:
           node-version: '22.x'
