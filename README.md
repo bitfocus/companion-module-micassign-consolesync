@@ -9,7 +9,7 @@ A small, read-only [Bitfocus Companion](https://bitfocus.io/companion) module th
 - Refreshes all configured channels on startup and, by default, every 30 seconds.
 - Provides actions to refresh all channel names or one channel on demand.
 - Reports authentication, network, timeout, and HTTP failures in the connection status and Companion log. A repeated failure is logged once, and recovery is logged when sync succeeds again.
-- Keeps the last complete set of names if a full refresh fails. A partial response never replaces a known-good set.
+- If some channels fail to load, updates the channels that did load and keeps the previous names for the rest, reporting which channels failed.
 
 The module only sends authenticated HTTP GET requests. It cannot edit MicAssign assignments, screens, Planning Center data, API keys, or Console Sync settings.
 
@@ -34,7 +34,7 @@ Switching from an older Generic HTTP setup? See [API notes and migration](docs/a
 
 ## Actions
 
-- **Refresh all channel names**: Fetches every configured channel concurrently and updates variables only after every request succeeds.
+- **Refresh all channel names**: Fetches every configured channel, up to six at a time. Channels that load are updated even if others fail.
 - **Refresh one channel name**: Fetches one channel and updates only that variable.
 
 ## Variables
@@ -79,7 +79,7 @@ yarn package
 
 - `test/client.test.mjs`: plain-text and empty names, non-JSON text, authentication failure, HTTP 500, timeouts, network failures, unsafe base URLs and invalid channels.
 - `test/config.test.mjs`: defaults, normalization and custom variable descriptions.
-- `test/main.test.mjs`: the module lifecycle through a minimal fake Companion context. It covers startup publication, all-or-nothing full refresh, status values, a missing API key, single-channel refresh, channel-count changes, and discarding a refresh that finishes after the configuration changes.
+- `test/main.test.mjs`: the module lifecycle through a minimal fake Companion context. It covers startup publication, partial-failure handling, limited concurrent requests, no duplicate polling after overlapping restarts, status values, a missing API key, single-channel refresh, channel-count changes, and discarding a refresh that finishes after the configuration changes.
 
 These tests do not replace a staged test in a real Companion installation. `yarn package` validates and packages the module using Bitfocus's module tooling and writes `micassign-consolesync-<version>.tgz`. GitHub Actions runs the same checks on every pull request and push to `main`.
 

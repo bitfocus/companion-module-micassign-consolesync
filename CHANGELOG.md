@@ -3,6 +3,14 @@
 Each section becomes the notes for that version's GitHub Release. Write it in
 plain language: what changed for the person running Companion.
 
+## 0.1.7
+
+- If some channels fail to load, the channels that did load are now updated instead of the whole refresh being thrown away. The failed channel numbers are shown in the status and log.
+- A full refresh now sends at most six requests at a time instead of all channels at once.
+- Fixed a case where changing settings while the connection was still starting could leave an extra background refresh running, even after the connection was removed.
+- Removed the old `micassign` ID from the module's list of previous names; no published module used it.
+- The help page now describes the `last_successful_sync` and `last_error` variables.
+
 ## 0.1.6
 
 - No changes to how the module works. The maintainer contact now points to GitHub instead of a personal email address.

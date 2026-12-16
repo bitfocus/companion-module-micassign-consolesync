@@ -15,6 +15,9 @@ export type ModuleSchema = {
 
 export { UpgradeScripts }
 
+// How many channel requests a full refresh sends at the same time.
+const MAX_CONCURRENT_REQUESTS = 6
+
 export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	config!: ModuleConfig
 	private secrets!: ModuleSecrets
@@ -107,7 +110,7 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 	}
 
 	private async restartConnection(): Promise<void> {
-		this.generation++
+		const generation = ++this.generation
 		this.stopPolling()
 		this.syncInFlight = undefined
 		this.updateStatus(InstanceStatus.Connecting)
@@ -125,6 +128,9 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		} catch {
 			// The refresh method already reported a safe status and useful log message.
 		}
+		// A later restart or destroy() owns polling now; starting here would leave a
+		// second timer running that nothing clears.
+		if (generation !== this.generation) return
 		this.startPolling()
 	}
 
@@ -132,27 +138,36 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 		const client = this.requireClient()
 		const generation = this.generation
 		const channels = Array.from({ length: this.config.channelCount }, (_, index) => index + 1)
-		const results = await Promise.allSettled(channels.map((channel) => client.getChannelName(channel)))
+		const results = await mapWithConcurrency(channels, MAX_CONCURRENT_REQUESTS, (channel) =>
+			client.getChannelName(channel),
+		)
 		if (generation !== this.generation) return
 
-		const failureIndex = results.findIndex((result) => result.status === 'rejected')
+		// Publish every channel that loaded, even when others failed, so one bad
+		// channel does not freeze the rest.
+		const values: Record<string, string> = {}
+		const failedChannels: number[] = []
+		let firstError: unknown
+		for (let index = 0; index < results.length; index++) {
+			const result = results[index]
+			if (result?.status === 'fulfilled') {
+				values[channelVariableId(index + 1)] = result.value
+			} else {
+				failedChannels.push(index + 1)
+				firstError ??= result?.reason
+			}
+		}
 
-		if (failureIndex >= 0) {
-			const failure = results[failureIndex]
-			const error = failure?.status === 'rejected' ? failure.reason : new Error('Unknown MicAssign error')
-			this.handleError(error, `Full refresh failed at channel ${failureIndex + 1}`)
+		if (failedChannels.length > 0) {
+			if (Object.keys(values).length > 0) this.setVariableValues(values)
+			const error = firstError ?? new Error('Unknown MicAssign error')
+			const label = failedChannels.length === 1 ? 'channel' : 'channels'
+			this.handleError(error, `Refresh failed for ${label} ${failedChannels.join(', ')}`)
 			throw error
 		}
 
-		const values: Record<string, string> = {
-			last_successful_sync: new Date().toISOString(),
-			last_error: '',
-		}
-		for (let index = 0; index < results.length; index++) {
-			const result = results[index]
-			if (result?.status === 'fulfilled') values[channelVariableId(index + 1)] = result.value
-		}
-
+		values.last_successful_sync = new Date().toISOString()
+		values.last_error = ''
 		this.setVariableValues(values)
 		this.markHealthy()
 		if (source === 'action') this.log('info', `Refreshed ${channels.length} MicAssign channel names`)
@@ -200,4 +215,26 @@ export default class ModuleInstance extends InstanceBase<ModuleSchema> {
 			this.lastLoggedError = logLine
 		}
 	}
+}
+
+/** Runs `task` for every item with at most `limit` running at once; results keep the items' order. */
+async function mapWithConcurrency<T, R>(
+	items: readonly T[],
+	limit: number,
+	task: (item: T) => Promise<R>,
+): Promise<PromiseSettledResult<R>[]> {
+	const results: PromiseSettledResult<R>[] = new Array(items.length)
+	let next = 0
+	const worker = async (): Promise<void> => {
+		while (next < items.length) {
+			const index = next++
+			try {
+				results[index] = { status: 'fulfilled', value: await task(items[index] as T) }
+			} catch (reason) {
+				results[index] = { status: 'rejected', reason }
+			}
+		}
+	}
+	await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+	return results
 }

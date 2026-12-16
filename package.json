@@ -1,6 +1,6 @@
 {
 	"name": "micassign-consolesync",
-	"version": "0.1.6",
+	"version": "0.1.7",
 	"description": "Bitfocus Companion module for MicAssign Console Sync",
 	"author": "Mike Moore <69094941+mikecreates86@users.noreply.github.com>",
 	"main": "dist/main.js",
